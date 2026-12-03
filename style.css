@@ -1,0 +1,66 @@
+﻿body{
+    font-family: Arial;
+    background-color: aliceblue;
+    color: black;
+    margin: 0;
+}
+main{
+    margin: 30px auto;
+    padding: 24px;
+    max-width: 900px;
+}
+header, article{
+    background-color: white;
+    padding: 20px;
+    margin: 16px;
+    border-radius: 10px;
+}
+footer{
+    text-align: center;
+}
+h1, h2{
+    color: #2f60bd;
+}
+
+.plno{
+    color: red;
+    font-weight: bold;
+}
+
+.volno{
+    color: green;
+    font-weight: bold;
+}
+
+.login body{
+    margin: 0;
+    display: flex;
+    align-content: center;
+    font-family: Arial;
+    background-color: aliceblue;
+}
+
+.login main{
+    width: 320px;
+    padding: 24px;
+    background-color: white;
+    border-radius: 10px;
+    text-align: center;
+}
+
+.login label{
+    display: block;
+    margin-top: 12px;
+}
+
+.login input, button{
+    width: 100%;
+    padding: 10px;
+    margin: 6px 0;
+    box-sizing: border-box;
+}
+
+.login a{
+    margin-top: 12px;
+    display: block;
+}
