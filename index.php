@@ -15,7 +15,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         if(password_verify($heslo, $uzivatel["heslo"] )){
             $_SESSION["uzivatel"] = $uzivatel;
             $temp = $uzivatel["id"];
-            $dotaz = $pdo->prepare("select * from registrace where id_uzivatel = $temp");
+            $dotaz = ($_SESSION['uzivatel']['jeAdmin']) ? $pdo->prepare("select * from registrace") : $pdo->prepare("select * from registrace where id_uzivatel = $temp");
             $dotaz->execute();
             $_SESSION["registrace"] = $dotaz->fetchAll(PDO::FETCH_ASSOC);
             header("Location: kurzy.php");

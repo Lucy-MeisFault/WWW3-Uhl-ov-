@@ -1,6 +1,7 @@
 ﻿<?php
 require_once "db.php";
-
+    if ($_SESSION['uzivatel']['jeAdmin'])
+    {
     if (isset($_GET["nazev"], $_GET["cena"], $_GET["mista"])) {
 
         $nazev = $_GET["nazev"];
@@ -55,3 +56,6 @@ require_once "db.php";
 </footer>
 </body>
 </html>
+ <?php
+    }
+    ?>
