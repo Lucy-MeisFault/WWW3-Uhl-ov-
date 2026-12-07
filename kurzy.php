@@ -4,19 +4,10 @@ require_once "db.php";
         session_start();
     }
 
-    {
-    $maxCena = $_GET["maxCena"] ?? "";
-        if ($maxCena !== "")
-        {
-            $dotaz = $pdo->prepare("SELECT nazev, cena, misto FROM kurzy WHERE cena <= ?");
-            $dotaz->execute([$maxCena]);
-        }
-        else
-        {
-            $dotaz = $pdo->query("SELECT * FROM kurzy");
-        }
+    $maxCena = $_GET["maxCena"] ?? 0;
+        $dotaz = $pdo->prepare("SELECT * FROM kurzy WHERE cena <= ?");
+            $maxCena? $dotaz->execute([$maxCena]) : $dotaz->execute([PHP_INT_MAX]);
         $kurzy = $dotaz->fetchAll(PDO::FETCH_ASSOC);
-    }
 
     if (isset($_POST['registrace']))
     {
@@ -49,14 +40,6 @@ require_once "db.php";
             <a href="index.php">Odhlásit se</a>
         </header>
         <main>
-            <?php if ($_SESSION['uzivatel']['jeAdmin'])
-            {
-
-            ?>
-            <form action="novyKurz.php">
-                <button type="submit">Přidat kurz</button>
-            </form>
-                <?php }?>
             <form action="kurzy.php" method="get">
                 <label for="maxCena">Maximální cena:</label>
                 <input type="number" id="maxCena" name="maxCena" min="0" required>
@@ -66,57 +49,73 @@ require_once "db.php";
                 <button type="submit">Všechny kurzy</button>
             </form>
         <?php
-
-            foreach ($kurzy as $kurz) {
-
-                ?>
-                <article>
-                    <h2><?php echo $kurz["nazev"]; ?></h2>
-                    <?php
-                    echo "Cena: " . $kurz["cena"] . " Kč<br>";
-                    echo "Volná místa: " . $kurz["misto"];
-
-                    if ($_SESSION['uzivatel']['jeAdmin'])
-                    {
-                    //modify kurz
-
-                    }
-                    if ($kurz["misto"] > 0) {
-                        echo "<p class='volno'>Kurz je volný.</p>";
-                        $kurzId = $kurz["id"];
-                        $uzivatelId = $_SESSION["uzivatel"]["id"];
-                        $found = false;
-
-                        foreach ($_SESSION["registrace"] as $row) {
-                            if ($row['id_kurz'] == $kurzId) {
-                                $found = true;
-                                break;
-                            }
-                        }
-                        if (!$found ) {
-                            if (!$_SESSION['uzivatel']['jeAdmin']) {
-                                echo "<form method='post' action='kurzy.php' name = 'registrace' enctype='multipart/form-data'>
-                                <input type='hidden' name='kurzId' value= '$kurzId'>
-                                <input type='hidden' name='uzivatelId' value= '$uzivatelId'>
-                                <input type='submit' name='registrace' value='zaregistrovat!'>
-                                </form>";
-                            }
-                            else {
-                                //delete kurz
-                            }
-                        }
-                        else {
-                            echo "<p class='plno'>uz tam jses.</p>";
-                        }
-                    }
-                    else {
-                        echo "<p class='plno'>Kurz je plný.</p>";
-                    }
-                    ?>
-                </article>
-    <?php
+            if ($_SESSION['uzivatel']['jeAdmin'])
+            {
+            echo "
+                <form action=novyKurz.php>
+                <button type='submit'>Přidat kurz</button>
+                </form>";
             }
-    ?>
+            foreach ($kurzy as $kurz)
+            {
+                $nazev = $kurz["nazev"];
+                $cena = $kurz["cena"];
+                $misto = $kurz["misto"];
+                $kurzId = $kurz["id"];
+                $uzivatelId = $_SESSION["uzivatel"]["id"];
+                $prihlasen = false;
+                foreach ($_SESSION["registrace"] as $row)
+                    if ($row['id_kurz'] == $kurzId)
+                        $prihlasen = true;
+
+                echo "
+                <article> <h2>$nazev</h2>
+                <p>Cena: $cena Kč</p>
+                <p>Volná místa: $misto</p>
+                ";
+
+                if (!$_SESSION['uzivatel']['jeAdmin']) //user view
+                {
+                if (!$prihlasen)
+                    {
+                        echo "
+                    <form method='post' action='kurzy.php' name = 'registrace' enctype='multipart/form-data'>
+                    <input type='hidden' name='kurzId' value= '$kurzId'>
+                    <input type='hidden' name='uzivatelId' value= '$uzivatelId'>
+                    <input type='submit' name='registrace' value='zaregistrovat!'>
+                    </form>";
+
+                        if ($kurz["misto"] > 0)
+                            echo "<p class='volno'>Kurz je volný.</p>";
+                        else
+                            echo "<p class='plno'>Kurz je plny</p>";
+                    }
+                    else
+                        echo "<p class='plno'>Uz tam jses</p>";
+                }
+                else //admin view
+                {
+                    echo "
+                    <form action='kurzy.php' method='post' name = 'upravitKurz' enctype='multipart/form-data'>
+                    <label for='nazev'>Název kurzu:</label>
+                    <input type='text' id='nazev' name='nazev'>
+                    <label for='cena'>Cena:</label>
+                    <input type='number' id='cena' name='cena' min=0>
+                    <label for='mista'>Volná místa:</label>
+                    <input type='number' id='mista' name='mista' min=0>
+                    <button type='submit'>Upravit</button>
+                    </form>";
+                    if (!$prihlasen) //delete if no registrations for kurz
+                        echo "
+                        <form action='kurzy.php' method='post' name = 'smazatKurz' enctype='multipart/form-data'>
+                        <button type='submit'>Smazat</button>
+                        <input type='hidden' value='$kurzId'>
+                        </form>";
+                }
+            echo "</article>";
+            }
+            ?>
+
     </main>
     <footer>
         <p>©2026</p>
