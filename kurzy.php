@@ -17,12 +17,23 @@ require_once "db.php";
     $dotaz->execute();
     $dotaz = $pdo->prepare("update kurzy set misto = misto -1 where id = ($kurzId)");
     $dotaz->execute();
-        $dotaz = $pdo->prepare("SELECT * FROM registrace WHERE id_uzivatel = ?");
-        $dotaz->execute([$uzivatelId]);
-        $_SESSION["registrace"] = $dotaz->fetchAll(PDO::FETCH_ASSOC);
-        header("Location: kurzy.php");
-        exit;
-}
+    $dotaz = $pdo->prepare("SELECT * FROM registrace WHERE id_uzivatel = ?");
+    $dotaz->execute([$uzivatelId]);
+    $_SESSION["registrace"] = $dotaz->fetchAll(PDO::FETCH_ASSOC);
+    header("Location: kurzy.php");
+    exit;
+    }
+    if (isset($_POST["upravitKurz"]))
+    {
+        $nazev = $_POST["nazev"] || "";
+        $cena = $_POST["cena"] || "";
+        $mista = $_POST["mista"] || "";
+        $id = $_POST["kurzId"] || "";
+    }
+    if (isset($_POST["smazatKurz"]))
+    {
+        $id = $_POST["kurzId"] || "";
+    }
 ?>
 
 <!doctype html>
@@ -104,12 +115,13 @@ require_once "db.php";
                     <label for='mista'>Volná místa:</label>
                     <input type='number' id='mista' name='mista' min=0>
                     <button type='submit'>Upravit</button>
+                    <input type='hidden' value='$kurz'>
                     </form>";
                     if (!$prihlasen) //delete if no registrations for kurz
                         echo "
                         <form action='kurzy.php' method='post' name = 'smazatKurz' enctype='multipart/form-data'>
                         <button type='submit'>Smazat</button>
-                        <input type='hidden' value='$kurzId'>
+                        <input type='hidden' value='$kurz'>
                         </form>";
                 }
             echo "</article>";
