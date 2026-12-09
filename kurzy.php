@@ -5,9 +5,9 @@ require_once "db.php";
     }
 
     $maxCena = $_GET["maxCena"] ?? 0;
-        $dotaz = $pdo->prepare("SELECT * FROM kurzy WHERE cena <= ?");
-            $maxCena? $dotaz->execute([$maxCena]) : $dotaz->execute([PHP_INT_MAX]);
-        $kurzy = $dotaz->fetchAll(PDO::FETCH_ASSOC);
+    $dotaz = $pdo->prepare("SELECT * FROM kurzy WHERE cena <= ?");
+    $maxCena? $dotaz->execute([$maxCena]) : $dotaz->execute([PHP_INT_MAX]);
+    $kurzy = $dotaz->fetchAll(PDO::FETCH_ASSOC);
 
     if (isset($_POST['registrace']))
     {
@@ -17,22 +17,38 @@ require_once "db.php";
     $dotaz->execute();
     $dotaz = $pdo->prepare("update kurzy set misto = misto -1 where id = ($kurzId)");
     $dotaz->execute();
-    $dotaz = $pdo->prepare("SELECT * FROM registrace WHERE id_uzivatel = ?");
-    $dotaz->execute([$uzivatelId]);
-    $_SESSION["registrace"] = $dotaz->fetchAll(PDO::FETCH_ASSOC);
-    header("Location: kurzy.php");
-    exit;
+    UpdateDB();
     }
     if (isset($_POST["upravitKurz"]))
     {
-        $nazev = $_POST["nazev"] || "";
-        $cena = $_POST["cena"] || "";
-        $mista = $_POST["mista"] || "";
-        $id = $_POST["kurzId"] || "";
+        $puvodniKurz = $_POST["puvodniKurz"];
+        $nazev = $_POST["nazev"] || $puvodniKurz["nazev"];
+        $cena = $_POST["cena"] || $puvodniKurz["cena"];
+        $mista = $_POST["mista"] || $puvodniKurz["mista"];
+        $id = $puvodniKurz['id'];
+        $dotaz = $pdo->prepare("UPDATE kurzy SET nazev = $nazev, cena = $cena, mista = $mista WHERE id = $id");
+        $dotaz->execute();
+        UpdateDB();
     }
     if (isset($_POST["smazatKurz"]))
     {
         $id = $_POST["kurzId"] || "";
+        $dotaz = $pdo->prepare("DELETE FROM kurzy WHERE id = $id");
+        UpdateDB();
+    }
+    function UpdateDB(): void
+    {
+        $id = $_SESSION['uzivatel']['id'];
+        $dotaz = ($_SESSION['uzivatel']['jeAdmin']) ? $pdo->prepare("select * from registrace") : $pdo->prepare("select * from registrace where id_uzivatel = $id");
+        $dotaz->execute();
+        unset($_SESSION['registrace']);
+        $_SESSION["registrace"] = $dotaz->fetchAll(PDO::FETCH_ASSOC);
+        $dotaz = $pdo->prepare("select * from kurzy");
+        global $kurzy;
+        unset($kurzy);
+        $kurzy = $dotaz->fetchAll(PDO::FETCH_ASSOC);
+        header("Location: kurzy.php");
+        exit;
     }
 ?>
 
@@ -115,13 +131,13 @@ require_once "db.php";
                     <label for='mista'>Volná místa:</label>
                     <input type='number' id='mista' name='mista' min=0>
                     <button type='submit'>Upravit</button>
-                    <input type='hidden' value='$kurz'>
+                    <input type='hidden' value=$kurz name='puvodniKurz' id='puvodniKurz'>
                     </form>";
                     if (!$prihlasen) //delete if no registrations for kurz
                         echo "
                         <form action='kurzy.php' method='post' name = 'smazatKurz' enctype='multipart/form-data'>
                         <button type='submit'>Smazat</button>
-                        <input type='hidden' value='$kurz'>
+                        <input type='hidden' value=$kurz>
                         </form>";
                 }
             echo "</article>";

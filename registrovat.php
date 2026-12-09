@@ -29,7 +29,6 @@ if($_SERVER["REQUEST_METHOD"] == "POST"){
         try {
             $dotaz = $pdo->prepare("INSERT INTO ucty(jmeno, heslo) VALUES (?,?)");
             $dotaz->execute([$jmeno, $hash]);
-            $_SESSION["zprava"] = "Nyní se již můžete přihlásit.";
             header("Location: index.php");
             exit;
         }catch (Exception $e){

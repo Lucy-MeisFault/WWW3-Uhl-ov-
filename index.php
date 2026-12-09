@@ -39,11 +39,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 </header>
 <main>
     <h1>Přihlášení</h1>
-    <?php
-    if(isset($_SESSION["zprava"])):
-    ?>
-    <p><?php $_SESSION["zprava"];?></p>
-    <?php endif; ?>
     <p><?php echo $chyba ?></p>
     <form method="post">
         <label for="username">Uživatelské jméno:</label>
