@@ -9,7 +9,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
     if(is_string($jmeno) && is_string($heslo)) {
         $dotaz = $pdo->prepare("SELECT * FROM ucty WHERE jmeno = ?");
-
         $dotaz->execute([$jmeno]);
         $uzivatel = $dotaz->fetch(PDO::FETCH_ASSOC);
         if(password_verify($heslo, $uzivatel["heslo"] )){

@@ -1,5 +1,7 @@
 ﻿<?php
 require_once "db.php";
+    if (session_status() === PHP_SESSION_NONE)
+        session_start();
     if ($_SESSION['uzivatel']['jeAdmin'])
     {
     if (isset($_GET["nazev"], $_GET["cena"], $_GET["mista"])) {

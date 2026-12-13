@@ -1,52 +1,66 @@
 ﻿<?php
 require_once "db.php";
-    if (session_status() === PHP_SESSION_NONE) {
+    if (session_status() === PHP_SESSION_NONE)
         session_start();
+
+
+
+
+    if(isset($_GET["filtr"]))
+    {
+        //todoooo add searching by name
+        $maxCena = $_GET["maxCena"] ?? 0;
+        $jmeno = $_GET["jmeno"] ?? "";
+        $dotaz = $pdo->prepare("SELECT * FROM kurzy WHERE cena <= ?");
+        $maxCena? $dotaz->execute([$maxCena]) : $dotaz->execute([PHP_INT_MAX]);
+        $_SESSION["kurzy"] = $dotaz->fetchAll(PDO::FETCH_ASSOC);
     }
-
-    $maxCena = $_GET["maxCena"] ?? 0;
-    $dotaz = $pdo->prepare("SELECT * FROM kurzy WHERE cena <= ?");
-    $maxCena? $dotaz->execute([$maxCena]) : $dotaz->execute([PHP_INT_MAX]);
-    $kurzy = $dotaz->fetchAll(PDO::FETCH_ASSOC);
-
     if (isset($_POST['registrace']))
     {
-    $kurzId = $_POST["kurzId"];
-    $uzivatelId = $_POST["uzivatelId"];
-    $dotaz = $pdo->prepare("insert into registrace (id_kurz, id_uzivatel) values ($kurzId, $uzivatelId)");
-    $dotaz->execute();
-    $dotaz = $pdo->prepare("update kurzy set misto = misto -1 where id = ($kurzId)");
-    $dotaz->execute();
-    UpdateDB();
+        $kurzId = $_POST["kurzId"];
+        $uzivatelId = $_POST["uzivatelId"];
+        $dotaz = $pdo->prepare("INSERT INTO registrace (id_kurz, id_uzivatel) VALUES (?, ?)");
+        $dotaz->execute([$kurzId, $uzivatelId]);
+        $dotaz = $pdo->prepare("UPDATE kurzy SET misto = misto - 1 WHERE id = ?");
+        $dotaz->execute([$kurzId]);
+        UpdateDB();
     }
     if (isset($_POST["upravitKurz"]))
     {
-        $puvodniKurz = $_POST["puvodniKurz"];
-        $nazev = $_POST["nazev"] || $puvodniKurz["nazev"];
-        $cena = $_POST["cena"] || $puvodniKurz["cena"];
-        $mista = $_POST["mista"] || $puvodniKurz["mista"];
+        $puvodniKurz = json_decode($_POST["puvodniKurz"], true);
+        $nazev = $_POST["nazev"] ?? $puvodniKurz["nazev"];
+        $cena = $_POST["cena"] ?? $puvodniKurz["cena"];
+        $misto = $_POST["misto"] ?? $puvodniKurz["misto"];
         $id = $puvodniKurz['id'];
-        $dotaz = $pdo->prepare("UPDATE kurzy SET nazev = $nazev, cena = $cena, mista = $mista WHERE id = $id");
-        $dotaz->execute();
+        $dotaz = $pdo->prepare("UPDATE kurzy SET nazev = ?, cena = ?, misto = ? WHERE id = ?");
+        $dotaz->execute([$nazev, $cena, $misto, $id]);
         UpdateDB();
     }
     if (isset($_POST["smazatKurz"]))
     {
-        $id = $_POST["kurzId"] || "";
-        $dotaz = $pdo->prepare("DELETE FROM kurzy WHERE id = $id");
+        $id = $_POST["kurzId"];
+        $dotaz = $pdo->prepare("DELETE FROM kurzy WHERE id = ?");
+        $dotaz->execute([$id]);
         UpdateDB();
     }
     function UpdateDB(): void
     {
-        $id = $_SESSION['uzivatel']['id'];
-        $dotaz = ($_SESSION['uzivatel']['jeAdmin']) ? $pdo->prepare("select * from registrace") : $pdo->prepare("select * from registrace where id_uzivatel = $id");
-        $dotaz->execute();
-        unset($_SESSION['registrace']);
+        global $pdo;
+        if ($_SESSION['uzivatel']['jeAdmin'])
+        {
+            $dotaz = $pdo->prepare("select * from registrace");
+            $dotaz->execute();
+        }
+        else
+        {
+            $dotaz = $pdo->prepare("select * from registrace where id_uzivatel = ?");
+            $dotaz->execute([$_SESSION['uzivatel']['id']]);
+        }
+
         $_SESSION["registrace"] = $dotaz->fetchAll(PDO::FETCH_ASSOC);
         $dotaz = $pdo->prepare("select * from kurzy");
-        global $kurzy;
-        unset($kurzy);
-        $kurzy = $dotaz->fetchAll(PDO::FETCH_ASSOC);
+        $dotaz->execute();
+        $_SESSION["kurzy"] = $dotaz->fetchAll(PDO::FETCH_ASSOC);
         header("Location: kurzy.php");
         exit;
     }
@@ -56,7 +70,6 @@ require_once "db.php";
     <html lang="cs">
     <head>
         <meta charset="UTF-8">
-
         <title>Nabídka kurzů</title>
         <link rel="stylesheet" href="style.css">
     </head>
@@ -65,12 +78,15 @@ require_once "db.php";
             <img src="img/logo.png" alt="logo" width="150" height="150">
             <h1>Nabídka kurzů</h1>
             <a href="index.php">Odhlásit se</a>
+            <a href="seznam.php"> Moje kurzy</a> <!-- todooooo actually make that -->
         </header>
         <main>
-            <form action="kurzy.php" method="get">
+            <form action="kurzy.php" method="get" >
                 <label for="maxCena">Maximální cena:</label>
-                <input type="number" id="maxCena" name="maxCena" min="0" required>
-                <button type="submit">Vyhledat</button>
+                <input type="number" id="maxCena" name="maxCena" min="0">
+                <label for="jmeno">Hledane Jmeno:</label>
+                <input type="text" id="jmeno" name="jmeno">
+                <button type="submit" name="filtr">Vyhledat</button>
             </form>
             <form action="kurzy.php">
                 <button type="submit">Všechny kurzy</button>
@@ -83,12 +99,14 @@ require_once "db.php";
                 <button type='submit'>Přidat kurz</button>
                 </form>";
             }
-            foreach ($kurzy as $kurz)
+            foreach ($_SESSION["kurzy"] as $kurz)
             {
+
                 $nazev = $kurz["nazev"];
                 $cena = $kurz["cena"];
                 $misto = $kurz["misto"];
                 $kurzId = $kurz["id"];
+                $kurz = json_encode($kurz); //i hate php
                 $uzivatelId = $_SESSION["uzivatel"]["id"];
                 $prihlasen = false;
                 foreach ($_SESSION["registrace"] as $row)
@@ -112,32 +130,32 @@ require_once "db.php";
                     <input type='submit' name='registrace' value='zaregistrovat!'>
                     </form>";
 
-                        if ($kurz["misto"] > 0)
+                        if ($misto > 0)
                             echo "<p class='volno'>Kurz je volný.</p>";
                         else
                             echo "<p class='plno'>Kurz je plny</p>";
                     }
                     else
-                        echo "<p class='plno'>Uz tam jses</p>";
+                        echo "<p class='plno'>Do kurzu již jste přihlášeni.</p>";
                 }
                 else //admin view
                 {
                     echo "
-                    <form action='kurzy.php' method='post' name = 'upravitKurz' enctype='multipart/form-data'>
+                    <form action='kurzy.php' method='post'>
                     <label for='nazev'>Název kurzu:</label>
                     <input type='text' id='nazev' name='nazev'>
                     <label for='cena'>Cena:</label>
                     <input type='number' id='cena' name='cena' min=0>
-                    <label for='mista'>Volná místa:</label>
-                    <input type='number' id='mista' name='mista' min=0>
-                    <button type='submit'>Upravit</button>
+                    <label for='misto'>Volná místa:</label>
+                    <input type='number' id='misto' name='misto' min=0>
+                    <button type='submit' name = 'upravitKurz'>Upravit</button>
                     <input type='hidden' value=$kurz name='puvodniKurz' id='puvodniKurz'>
                     </form>";
                     if (!$prihlasen) //delete if no registrations for kurz
                         echo "
-                        <form action='kurzy.php' method='post' name = 'smazatKurz' enctype='multipart/form-data'>
-                        <button type='submit'>Smazat</button>
-                        <input type='hidden' value=$kurz>
+                        <form action='kurzy.php' method='post'>
+                        <button type='submit' name='smazatKurz'>Smazat</button>
+                        <input type='hidden' name='kurzId' value=$kurzId>
                         </form>";
                 }
             echo "</article>";
